@@ -265,6 +265,29 @@ class TestValidate(TestCase):
         with self.assertRaises(ValueError):
             validate(datetime(1999, 8, 29), {"after_date": datetime(2000, 1, 1)})
 
+    def test_inclusive_date_bounds(self):
+        from datetime import datetime, timedelta
+
+        boundary = datetime(2000, 1, 1)
+        for name, direction in (("before", -1), ("after", 1)):
+            key = name + "_date"
+            flag = key + "_inclusive"
+            with self.subTest(rule=key):
+                rules = {flag: True, key: boundary}
+                check = compile_rules({key: boundary, flag: True})
+                self.assertEqual(validate(boundary, rules), boundary)
+                self.assertEqual(check(boundary), boundary)
+                inside = boundary + timedelta(days=direction)
+                self.assertEqual(check(inside), inside)
+                with self.assertRaisesRegex(ValueError, "on or " + name):
+                    check(boundary - timedelta(days=direction))
+                with self.assertRaisesRegex(ValueError, "must be " + name):
+                    validate(boundary, {key: boundary, flag: False})
+                with self.assertRaisesRegex(ValueError, "requires " + key):
+                    validate(boundary, {flag: True})
+                with self.assertRaisesRegex(ValueError, "must be a boolean"):
+                    validate(boundary, {key: boundary, flag: "false"})
+
     # -----------------------------
     # CHESS PIECE RULES
     # -----------------------------

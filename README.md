@@ -236,7 +236,8 @@ cat_or_dog = validate("cat", {"regex": "cat|dog", {"regex_flags": RegexFlag.I | 
 ```
 ## before_date
 
-Value must be strictly before the given datetime.
+Value must be strictly before the given datetime by default. Set
+`before_date_inclusive` to `True` to allow equality as well.
 
 ```python
 validate(datetime(1999, 8, 29), {"before_date": datetime(2000, 1, 1)})
@@ -244,7 +245,8 @@ validate(datetime(1999, 8, 29), {"before_date": datetime(2000, 1, 1)})
 
 ## after_date
 
-Value must be strictly after the given datetime.
+Value must be strictly after the given datetime by default. Set
+`after_date_inclusive` to `True` to allow equality as well.
 ```python
 validate(datetime(2026, 8, 29), {"after_date": datetime(2000, 1, 1)})
 ```

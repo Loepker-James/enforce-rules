@@ -126,13 +126,19 @@ def _validate_must_be_true(value: T, func: Callable[[T], bool]) -> None:
     if not func(value):
         raise ValueError("must_be_true rule failed")
 
-def _validate_before_date(value: datetime, reference: datetime) -> None:
+def _validate_before_date(value: datetime, reference: datetime, inclusive: bool = False) -> None:
+    if inclusive and value == reference:
+        return
     if not value < reference:
-        raise ValueError(f"{value} must be before {reference}.")
+        relation = "on or before" if inclusive else "before"
+        raise ValueError(f"{value} must be {relation} {reference}.")
 
-def _validate_after_date(value: datetime, reference: datetime) -> None:
+def _validate_after_date(value: datetime, reference: datetime, inclusive: bool = False) -> None:
+    if inclusive and value == reference:
+        return
     if not value > reference:
-        raise ValueError(f"{value} must be after {reference}.")
+        relation = "on or after" if inclusive else "after"
+        raise ValueError(f"{value} must be {relation} {reference}.")
 
 def _validate_piece_color(value: Piece, color: bool) -> None:
     if value.color is not color:
@@ -200,7 +206,9 @@ class ValidateDict(TypedDict, total=False):
     regex_flags: object
     must_be_true: Callable[[T], bool]
     before_date: datetime
+    before_date_inclusive: bool
     after_date: datetime
+    after_date_inclusive: bool
     piece_color: bool
     piece_type: Literal[1, 2, 3, 4, 5, 6]
     chess_symbol: Literal["p", "n", "b", "r", "q", "k", "P", "N", "B", "R", "Q", "K"]
@@ -255,9 +263,9 @@ def validate(value: T, rules: ValidateDict) -> T:
             case "must_be_true":
                 _validate_must_be_true(value, rule)
             case "before_date":
-                _validate_before_date(value, rule)
+                _validate_before_date(value, rule, rules.get("before_date_inclusive", False))
             case "after_date":
-                _validate_after_date(value, rule)
+                _validate_after_date(value, rule, rules.get("after_date_inclusive", False))
             case "piece_color":
                 _validate_piece_color(value, bool(rule))
             case "piece_type":
@@ -266,6 +274,11 @@ def validate(value: T, rules: ValidateDict) -> T:
                 _validate_chess_symbol(value, str(rule))
             case "is_password":
                 _validate_is_password(value, rule)
+            case "before_date_inclusive" | "after_date_inclusive":
+                if not isinstance(rule, bool):
+                    raise ValueError(f"{key} must be a boolean.")
+                if key.removesuffix("_inclusive") not in rules:
+                    raise ValueError(f"{key} requires {key.removesuffix('_inclusive')}.")
             case "regex_flags":
                 # intentionally ignored; handled by regex case
                 pass
@@ -291,7 +304,8 @@ _KNOWN_RULES: frozenset[str] = frozenset({
     "invariant", "all_same", "all_unique", "non_empty", "no_nulls", "sorted",
     "increasing", "decreasing", "sum_min", "sum_max", "element_min",
     "element_max", "regex", "regex_flags", "must_be_true", "before_date",
-    "after_date", "piece_color", "piece_type", "chess_symbol", "is_password",
+    "before_date_inclusive", "after_date", "after_date_inclusive",
+    "piece_color", "piece_type", "chess_symbol", "is_password",
 })
 
 
